@@ -68,7 +68,8 @@
       "masurare cu bascula",
       "masurare cu dinamometru",
       "cantarire cu balanta",
-      "masurarea dimensiunilor si utilizarea formulelor geometrice; e metoda volumului de lichid dezlocuit"
+      "masurarea dimensiunilor si utilizarea formulelor geometrice",
+      "metoda volumului de lichid dezlocuit"
     ],
     "correct": [
       2
@@ -105,7 +106,7 @@
     "question": "Forta cu care este atras spre centrul pamantului un corp se defineste ca find:",
     "options": [
       "volumul aparent al corpului masurat in m3",
-      "volumul corpului masurat in m'",
+      "volumul corpului masurat in m3",
       "greutatea corpului",
       "masa corpului masurata in kg",
       "densitatea corpului masurata in kg/m3"
@@ -1250,7 +1251,7 @@
       "compactitatea",
       "densitatea",
       "greutatea specifică",
-      "porozitatea. G"
+      "porozitatea"
     ],
     "correct": [
       3
@@ -1455,7 +1456,8 @@
       "n = 0"
     ],
     "correct": [
-      0
+      0,
+      3
     ],
     "source": "PPT 1, slide 68; Manual, p. 35  ·  Grile p. 280",
     "note": "",
@@ -1472,7 +1474,7 @@
       "C = 1",
       "n > 1",
       "n < 1",
-      "n = 0. m −m"
+      "n = 0"
     ],
     "correct": [
       1,
@@ -1573,7 +1575,7 @@
       "compactitatea",
       "densitatea",
       "greutatea specifică",
-      "porozitatea. V"
+      "porozitatea"
     ],
     "correct": [
       4
@@ -1750,16 +1752,16 @@
     "question": "Proprietatea materialelor de a absorbi apa din mediul ambiant pana la stabilirea unui echilibru determina:",
     "options": [
       "permeabilitatea la apa a materialului",
-      "permeabilitatea la aer a materialului; permeabilitatea vapori a materialului",
+      "permeabilitatea la aer a materialului",
       "permeabilitatea la vapori a materialului",
       "capilaritatea materialului",
-      "gelivitatea materialului Capilaritatea = absorbția apei prin porii capilari."
+      "gelivitatea materialului"
     ],
     "correct": [
       3
     ],
     "source": "PPT 1, slide 76; Manual, p. 39  ·  Grile p. 54",
-    "note": "Grila marchează capilaritatea, dar definiția din întrebare este a higroscopicității (PPT 1, slide 76; Manual p. 39). ⚠",
+    "note": "Grila marchează capilaritatea, dar definiția din întrebare este a higroscopicității (PPT 1, slide 76; Manual p. 39). ⚠ Capilaritatea = absorbția apei prin porii capilari.",
     "isImage": false,
     "page": 17
   },
@@ -1773,11 +1775,11 @@
       "permeabilitatea la aer",
       "permeabilitatea la vapori",
       "capilaritatea",
-      "gelivitatea întrebarea similară grila alege capilaritatea."
+      "gelivitatea"
     ],
     "correct": [],
     "source": "PPT 1, slide 76; Manual, p. 39  ·  Grile p. 283",
-    "note": "Grila nu marchează răspunsul. Definiția este a higroscopicității (PPT 1, slide 76), care nu apare între variante; la ⚠",
+    "note": "Grila nu marchează răspunsul. Definiția este a higroscopicității (PPT 1, slide 76), care nu apare între variante; la ⚠ întrebarea similară grila alege capilaritatea.",
     "isImage": false,
     "page": 17
   },
@@ -1931,7 +1933,22 @@
       "hidroscopicitatea",
       "umiditatea materialului",
       "absorbtia de apa",
-      "gelivitatea. m −m $$ 35. In cazul unui material cu umiditate 0% in stare naturala, cu relatia u 100 % m se poate calcula",
+      "gelivitatea"
+    ],
+    "correct": [
+      2
+    ],
+    "source": "PPT 1, slide 77; Manual, p. 39  ·  Grile p. 281",
+    "note": "",
+    "isImage": false,
+    "page": 19
+  },
+  {
+    "id": "97b",
+    "chapter": "Unitati de masura",
+    "chapterTitle": "PPT 1 – UM și caracteristici",
+    "question": "In cazul unui material cu umiditate 0% in stare naturala, cu relatia u = (m1 - m) / m * 100 % se poate calcula:",
+    "options": [
       "umiditatea relativă",
       "umiditatea absoluta",
       "absorbtia de apă în masă",
@@ -1939,11 +1956,10 @@
       "capilaritatea"
     ],
     "correct": [
-      2,
-      7
+      2
     ],
     "source": "PPT 1, slide 77; Manual, p. 39  ·  Grile p. 281",
-    "note": "",
+    "note": "Separata din ID 97.",
     "isImage": false,
     "page": 19
   },
@@ -3327,10 +3343,10 @@
       "fara sa se atinga temperatura de topire"
     ],
     "correct": [
-      3
+      4
     ],
     "source": "PPT 3, slide 3  ·  Grile p. 96",
-    "note": "",
+    "note": "Corectat din [3] în [4]: clincherizarea are loc fără topirea completă.",
     "isImage": false,
     "page": 32
   },
@@ -3911,7 +3927,8 @@
       "ghips",
       "bihidrat",
       "semihidrat",
-      "ipsos; é) ipsos de constructii"
+      "ipsos",
+      "ipsos de constructii"
     ],
     "correct": [
       0
@@ -5300,11 +5317,14 @@
     "question": "Ce determinare a varului este caracterizata prin aprecierea aspectului turtelor din figura? CONTRACTIE UMFLARE FOARTE BUN SATISFACATOR NE CORESPUNZATOR",
     "options": [
       "densitatea aparenta in stare afanata",
-      "densitatea paste1 de var; © stabilitatea",
+      "densitatea pastei de var",
+      "stabilitatea",
       "finetea de macinare",
       "randamentul in pasta"
     ],
-    "correct": [],
+    "correct": [
+      2
+    ],
     "source": "PPT 3, slide 130-131; Manual, p. 88  ·  Grile p. 130",
     "note": "Grila nu marchează răspunsul; din curs și Manual: stabilitatea (varianta c).⚠",
     "isImage": false,
@@ -6516,13 +6536,13 @@
       "cimentul prezinta fenomenul de contractie",
       "cimentul prezinta fenomenul de dilatare",
       "cimentul prezinta fenomenul de umiditate",
-      "cimentul prezinta fenomenul de absorbtie de apa Manual p. 117)."
+      "cimentul prezinta fenomenul de absorbtie de apa"
     ],
     "correct": [
       0
     ],
     "source": "PPT 3, slide 199-200; Manual, p. 117-118  ·  Grile p. 134",
-    "note": "Grila pare greșită: fisurile la mijloc, care nu ating marginile, înseamnă contracție (varianta b; PPT 3, slide 199; ⚠",
+    "note": "Grila pare greșită: fisurile la mijloc, care nu ating marginile, înseamnă contracție (varianta b; PPT 3, slide 199; ⚠ Manual p. 117).",
     "isImage": false,
     "page": 55
   },
@@ -6819,14 +6839,15 @@
     "chapterTitle": "PPT 4 – Bitum",
     "question": "Care proprietati sunt caracteristice bitumurilor:",
     "options": [
-      "vascozitatea; b tixotropia",
+      "vascozitatea",
+      "tixotropia",
       "priza si intarirea",
       "adeziunea si adezivitatea",
       "tasarea"
     ],
     "correct": [
       0,
-      2
+      3
     ],
     "source": "PPT 4, slide 10-13  ·  Grile p. 220",
     "note": "",
@@ -7219,9 +7240,8 @@
     "id": 358,
     "chapter": "Bitum",
     "chapterTitle": "PPT 4 – Bitum",
-    "question": "Alungirea maxima pe care o atinge un bitum la temperatura de 25°C sau",
+    "question": "Alungirea maxima pe care o atinge un bitum la temperatura de 25°C sau 0°C reprezinta",
     "options": [
-      "0°C reprezinta",
       "punctul de picurare",
       "punctul de inmuiere",
       "penetratia bitumului",
@@ -7229,7 +7249,7 @@
       "ductibilitatea bitumului"
     ],
     "correct": [
-      5
+      4
     ],
     "source": "PPT 4, slide 21; Manual, p. 127  ·  Grile p. 222",
     "note": "",
@@ -9219,7 +9239,8 @@
       "Raportul dintre energia de distrugere a probei si volumul er",
       "Raportul dintre energia de rupere a probei si aria sectiunii de rupere",
       "Raportul dintre forta cu care se aplica corpul dur (bila) asupra materialului S1 suprafata calotei sferice lasata de bila, exprimat cu relatia: HB = F/S",
-      "Valoarea minima pe care trebuie sa o aiba o solicitare ciclica (fractiune din rezistenta maxima la solicitarea statica) la care materialul rezista la un numar foarte mare de cicluri fara a se distruge; e Raportul dintre pierderea de masa $1 aria sectiunii supuse solicitarii (in unele cazuri raportul dintre marimea cu care se micsoreaza inaltimea probei si inaltimea probei)"
+      "Valoarea minima pe care trebuie sa o aiba o solicitare ciclica (fractiune din rezistenta maxima la solicitarea statica) la care materialul rezista la un numar foarte mare de cicluri fara a se distruge",
+      "Raportul dintre pierderea de masa si aria sectiunii supuse solicitarii (in unele cazuri raportul dintre marimea cu care se micsoreaza inaltimea probei si inaltimea probei)"
     ],
     "correct": [
       3
@@ -10649,7 +10670,7 @@
       "rezistenta la transfer termic",
       "caldura specifica",
       "conductivitatea termica",
-      "capacitatea calorica; kg dintr-un material pentru a-si mari",
+      "capacitatea calorica",
       "coeficientul de dilatare liniara"
     ],
     "correct": [
@@ -10868,13 +10889,13 @@
       "căldura specifică",
       "conductivitatea termică",
       "capacitatea calorică",
-      "coeficientul de dilatare termică liniară (varianta a; PPT 6-7-8, slide 57)."
+      "coeficientul de dilatare termică liniară"
     ],
     "correct": [
       3
     ],
     "source": "PPT 6-7-8, slide 57  ·  Grile p. 285",
-    "note": "Grila pare greșită (marchează d): creșterea unității de volum pentru 1 °C este coeficientul de dilatare în volum ⚠",
+    "note": "Grila pare greșită (marchează d): creșterea unității de volum pentru 1 °C este coeficientul de dilatare în volum ⚠ (varianta a; PPT 6-7-8, slide 57).",
     "isImage": false,
     "page": 92
   },
@@ -10888,13 +10909,13 @@
       "căldura specifică",
       "conductivitatea termică",
       "capacitatea calorică",
-      "coeficientul de dilatare liniară (varianta e; PPT 6-7-8, slide 57)."
+      "coeficientul de dilatare liniară"
     ],
     "correct": [
       0
     ],
     "source": "PPT 6-7-8, slide 57  ·  Grile p. 285",
-    "note": "Grila pare greșită (marchează a): creșterea unității de lungime pentru 1 °C este coeficientul de dilatare liniară ⚠",
+    "note": "Grila pare greșită (marchează a): creșterea unității de lungime pentru 1 °C este coeficientul de dilatare liniară ⚠ (varianta e; PPT 6-7-8, slide 57).",
     "isImage": false,
     "page": 92
   },
