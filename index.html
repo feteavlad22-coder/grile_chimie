@@ -686,26 +686,45 @@
 
     function shuffleQuestionOptions(q) {
       const correctSet = new Set(q.correct);
+      const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
       const items = q.options.map((opt, idx) => ({
-        // Scoate litera veche (ex: "a) ", "b) ") ca să nu apară în dezordine
         text: opt.replace(/^[a-zA-Z]\)\s*/, ''),
-        isCorrect: correctSet.has(idx)
+        isCorrect: correctSet.has(idx),
+        oldLetter: letters[idx] || ''
       }));
 
       const shuffled = shuffleArray(items);
-      const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
       const newOptions = [];
       const newCorrect = [];
+      const letterMap = {};
 
       shuffled.forEach((item, newIdx) => {
-        const prefix = letters[newIdx] ? `${letters[newIdx]}) ` : '';
+        const newLetter = letters[newIdx] || '';
+        const prefix = newLetter ? `${newLetter}) ` : '';
         newOptions.push(prefix + item.text);
         if (item.isCorrect) newCorrect.push(newIdx);
+        if (item.oldLetter && newLetter) {
+          letterMap[item.oldLetter.toLowerCase()] = newLetter;
+        }
       });
 
-      return { ...q, options: newOptions, correct: newCorrect };
-    }
+      // Actualizează automat literele din "note" (ex: "varianta d" -> "varianta a")
+      let updatedNote = q.note || '';
+      if (updatedNote) {
+        updatedNote = updatedNote.replace(
+          /\b(varianta|variantele|var\.?)\s+([a-h])\b/gi,
+          (match, word, oldL) => {
+            const newL = letterMap[oldL.toLowerCase()];
+            if (!newL) return match;
+            const formatted = oldL === oldL.toUpperCase() ? newL.toUpperCase() : newL;
+            return `${word} ${formatted}`;
+          }
+        );
+      }
 
+      return { ...q, options: newOptions, correct: newCorrect, note: updatedNote };
+    }
     function startSession(questions, title) {
       state.activeQuestions = questions.map(q => shuffleQuestionOptions(q));
       state.currentIndex = 0;
