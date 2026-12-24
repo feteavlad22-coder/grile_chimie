@@ -418,7 +418,22 @@
     // =========================================================================
     // 4. GESTIONARE BANCĂ ÎNTREBĂRI (localStorage + IMPORT / EXPORT)
     // =========================================================================
-    function loadQuestions() {
+    async function loadQuestions() {
+      // 1. Încearcă să încarce direct din intrebari.json (de pe GitHub Pages)
+      try {
+        const response = await fetch('./intrebari.json');
+        if (response.ok) {
+          const parsed = await response.json();
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allQuestions = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Nu am putut încărca intrebari.json:', e);
+      }
+
+      // 2. Fallback: localStorage (dacă ai importat manual anterior)
       try {
         const raw = localStorage.getItem(STORAGE_KEY_QUESTIONS);
         if (raw) {
@@ -431,6 +446,8 @@
       } catch (e) {
         console.warn('Eroare la citirea din localStorage:', e);
       }
+
+      // 3. Fallback final: cele 3 întrebări implicite
       allQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
     }
 
@@ -899,8 +916,9 @@
     // PORNIRE
     // =========================================================================
     initTheme();
-    loadQuestions();
-    populateDashboard();
+    loadQuestions().then(() => {
+      populateDashboard();
+    });
   </script>
 </body>
 </html>
