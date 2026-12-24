@@ -416,6 +416,12 @@
     }
 
     function renderMath(el) {
+      // Transformă unități scrise simplu (ex: m3, cm2, Kg/m3) în superscript
+      el.innerHTML = el.innerHTML.replace(
+        /\b(mm|cm|dm|m|km)([23])\b(?![^<]*>)/g,
+        '$1<sup>$2</sup>'
+      );
+
       if (window.renderMathInElement) {
         renderMathInElement(el, {
           delimiters: [
@@ -586,8 +592,12 @@
         : allQuestions.filter(q => (q.chapter || 'Necategorizat').trim() === ch);
 
       if (imagesOnly) {
-        list = list.filter(q => Boolean(q.isImage));
-      }
+  list = list.filter(q =>
+    Boolean(q.isImage) ||
+    (q.question && q.question.includes('$')) ||
+    (Array.isArray(q.options) && q.options.some(opt => opt.includes('$')))
+  );
+}
       if (notesOnly) {
         list = list.filter(q => q.note && q.note.trim() !== '');
       }
@@ -731,7 +741,11 @@
       document.getElementById('progressBar').style.width = `${(state.currentIndex / total) * 100}%`;
 
       document.getElementById('qNumberBadge').textContent = `#${q.id ?? (state.currentIndex + 1)}`;
-      document.getElementById('imageBadge').classList.toggle('hidden', !q.isImage);
+      const hasFormula =
+  Boolean(q.isImage) ||
+  (q.question && q.question.includes('$')) ||
+  (Array.isArray(q.options) && q.options.some(opt => opt.includes('$')));
+document.getElementById('imageBadge').classList.toggle('hidden', !hasFormula);
       document.getElementById('multiBadge').classList.toggle('hidden', !(Array.isArray(q.correct) && q.correct.length > 1));
       document.getElementById('selectedCountText').textContent = 'Selectate: 0';
 
