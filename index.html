@@ -147,6 +147,18 @@
           </div>
         </div>
 
+        <!-- Filtre speciale -->
+        <div class="flex flex-wrap gap-3">
+          <label class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer text-xs sm:text-sm font-semibold select-none">
+            <input id="filterImagesOnly" type="checkbox" onchange="onChapterChange()" class="w-4 h-4 rounded accent-purple-600" />
+            <span>🖼️ Doar întrebări cu formule / imagini</span>
+          </label>
+          <label class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer text-xs sm:text-sm font-semibold select-none">
+            <input id="filterNotesOnly" type="checkbox" onchange="onChapterChange()" class="w-4 h-4 rounded accent-amber-500" />
+            <span>⚠️ Doar întrebări cu atenționare (notă)</span>
+          </label>
+        </div>
+
         <!-- 2. Selectare Număr de Întrebări -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
@@ -566,8 +578,21 @@
 
     function getFilteredBySelectedChapter() {
       const ch = document.getElementById('chapterSelect').value;
-      if (ch === '__ALL__') return [...allQuestions];
-      return allQuestions.filter(q => (q.chapter || 'Necategorizat').trim() === ch);
+      const imagesOnly = document.getElementById('filterImagesOnly')?.checked;
+      const notesOnly = document.getElementById('filterNotesOnly')?.checked;
+
+      let list = ch === '__ALL__'
+        ? [...allQuestions]
+        : allQuestions.filter(q => (q.chapter || 'Necategorizat').trim() === ch);
+
+      if (imagesOnly) {
+        list = list.filter(q => Boolean(q.isImage));
+      }
+      if (notesOnly) {
+        list = list.filter(q => q.note && q.note.trim() !== '');
+      }
+
+      return list;
     }
 
     function onChapterChange() {
