@@ -649,8 +649,30 @@
       startSession(list, 'Recapitulare întrebări greșite');
     }
 
+    function shuffleQuestionOptions(q) {
+      const correctSet = new Set(q.correct);
+      const items = q.options.map((opt, idx) => ({
+        // Scoate litera veche (ex: "a) ", "b) ") ca să nu apară în dezordine
+        text: opt.replace(/^[a-zA-Z]\)\s*/, ''),
+        isCorrect: correctSet.has(idx)
+      }));
+
+      const shuffled = shuffleArray(items);
+      const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+      const newOptions = [];
+      const newCorrect = [];
+
+      shuffled.forEach((item, newIdx) => {
+        const prefix = letters[newIdx] ? `${letters[newIdx]}) ` : '';
+        newOptions.push(prefix + item.text);
+        if (item.isCorrect) newCorrect.push(newIdx);
+      });
+
+      return { ...q, options: newOptions, correct: newCorrect };
+    }
+
     function startSession(questions, title) {
-      state.activeQuestions = questions;
+      state.activeQuestions = questions.map(q => shuffleQuestionOptions(q));
       state.currentIndex = 0;
       state.correctCount = 0;
       state.wrongCount = 0;
