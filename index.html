@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ro" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grile Materiale de Construcții • Stil DRPCIV</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX pentru randarea formulelor matematice și chimice -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .option-card {
+      transition: all 0.16s ease;
+    }
+    .option-card:not(.locked):hover {
+      transform: translateY(-1px);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .katex { font-size: 1.04em; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Toast Notificări (înlocuiește alert/confirm) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center"></div>
+
+  <!-- Input ascuns pentru import fișier JSON -->
+  <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- HEADER PRINCIPAL -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:bg-blue-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-extrabold text-sm sm:text-base tracking-tight leading-tight">
+            Grile Materiale de Construcții
+          </div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            Stil DRPCIV • <span id="headerTotalCount">3</span> întrebări încărcate
+          </div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="homeBtn" onclick="goHome()" class="hidden px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          ← Configurare
+        </button>
+
+        <button onclick="triggerImport()" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition">
+          ↑ Importă JSON
+        </button>
+
+        <!-- Toggle Dark / Light Mode -->
+        <button id="themeToggle" onclick="toggleTheme()" aria-label="Schimbă tema" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg id="sunIcon" class="w-5 h-5 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONȚINUT PRINCIPAL -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== ECRAN 1: DASHBOARD CONFIGURARE ==================== -->
+    <section id="dashboardView" class="fade-in space-y-6">
+
+      <!-- Card Gestionare Bancă JSON -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Banca de întrebări</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Total încărcate: <strong id="totalLoadedBadge" class="text-slate-900 dark:text-slate-100">3</strong> întrebări (salvate automat în browser)
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="triggerImport()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              ↑ Importă JSON
+            </button>
+            <button onclick="downloadTemplateJSON()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition">
+              ↓ Descarcă șablon JSON
+            </button>
+            <button onclick="resetToDefaultBank()" class="px-3.5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs sm:text-sm font-semibold transition">
+              ↺ Resetează la implicit
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Configurare Chestionar -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm space-y-6">
+        <div class="space-y-1">
+          <h2 class="text-xl font-extrabold">Configurează sesiunea de grile</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Alege capitolul, numărul dorit de întrebări și dacă vrei ordine aleatorie.
+          </p>
+        </div>
+
+        <!-- 1. Selectare Capitol -->
+        <div class="space-y-2">
+          <label for="chapterSelect" class="block text-sm font-bold">1. Capitol</label>
+          <select id="chapterSelect" onchange="onChapterChange()" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <!-- Populat dinamic -->
+          </select>
+          <div id="chapterBreakdown" class="flex flex-wrap gap-2 pt-2">
+            <!-- Badges cu numărul de întrebări per capitol -->
+          </div>
+        </div>
+
+        <!-- 2. Selectare Număr de Întrebări -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="questionCountInput" class="block text-sm font-bold">2. Număr de întrebări</label>
+            <span class="text-xs text-slate-500 dark:text-slate-400">
+              Disponibile în selecție: <strong id="availableCountText">3</strong>
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <input id="questionCountInput" type="number" min="1" max="3" value="3" oninput="sanitizeQuestionCount()" class="w-full sm:w-36 px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-base font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setQuickCount(10)" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-300 transition">10</button>
+              <button type="button" onclick="setQuickCount(20)" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-300 transition">20</button>
+              <button type="button" onclick="setQuickCount(50)" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-300 transition">50</button>
+              <button type="button" onclick="setQuickCount('all')" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 hover:text-blue-700 dark:hover:text-blue-300 transition">Toate</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Toggle Ordine Aleatorie -->
+        <div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <div>
+            <div class="text-sm font-bold">3. Ordine aleatorie (Shuffle)</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Amestecă întrebările selectate înainte de începere</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input id="shuffleToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-12 h-7 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-500 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-blue-600"></div>
+          </label>
+        </div>
+
+        <!-- Buton mare Începe grilele -->
+        <button onclick="startQuizFromConfig()" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-extrabold text-base sm:text-lg shadow-lg shadow-blue-600/20 transition">
+          Începe grilele →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ECRAN 2: QUIZ ==================== -->
+    <section id="quizView" class="hidden fade-in space-y-5">
+      <!-- Bară progres și scor -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div id="quizChapterTitle" class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Capitol</div>
+            <div class="text-sm sm:text-base font-bold">
+              Întrebarea <span id="currentIndexText">1</span> din <span id="totalQuestionsText">1</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+              ✓ Corecte: <span id="correctCountText">0</span>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">
+              ✗ Greșite: <span id="wrongCountText">0</span>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <span id="percentText">0%</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Card Întrebare -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="qNumberBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+              #1
+            </span>
+            <span id="imageBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 text-xs font-bold">
+              🖼️ Formulă / Imagine PDF
+            </span>
+            <span id="multiBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-xs font-bold">
+              ☑ Răspuns multiplu
+            </span>
+          </div>
+          <span id="selectedCountText" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Selectate: 0
+          </span>
+        </div>
+
+        <!-- Text întrebare -->
+        <div id="questionText" class="text-lg sm:text-xl font-bold leading-relaxed"></div>
+
+        <!-- Opțiuni -->
+        <div id="optionsContainer" class="space-y-3"></div>
+
+        <!-- Feedback după verificare -->
+        <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 border text-sm space-y-2 fade-in">
+          <div id="feedbackTitle" class="font-extrabold text-base"></div>
+          <div id="feedbackSource" class="text-xs sm:text-sm font-medium opacity-90"></div>
+          <div id="feedbackNote" class="hidden mt-2 p-3 rounded-xl bg-amber-100/80 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- Buton acțiune -->
+        <div class="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+          <p id="validationHint" class="text-xs text-slate-500 dark:text-slate-400">
+            Selectează cel puțin un răspuns pentru a putea verifica.
+          </p>
+          <button id="actionBtn" onclick="handleActionButton()" disabled class="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed">
+            Verifică răspunsul
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ECRAN 3: REZULTATE ==================== -->
+    <section id="resultsView" class="hidden fade-in space-y-6">
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-10 text-center shadow-sm space-y-6">
+        <div id="resultIcon" class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl bg-blue-100 dark:bg-blue-900/40">🎉</div>
+        <div class="space-y-1">
+          <h2 id="resultTitle" class="text-2xl sm:text-3xl font-extrabold">Rezultat final</h2>
+          <p id="resultSubtitle" class="text-sm text-slate-500 dark:text-slate-400"></p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+          <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800">
+            <div class="text-xs text-slate-500 dark:text-slate-400">Scor</div>
+            <div id="resScore" class="text-xl font-extrabold mt-1">0/0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-100/70 dark:bg-emerald-900/30">
+            <div class="text-xs text-emerald-700 dark:text-emerald-300">Corecte</div>
+            <div id="resCorrect" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-100/70 dark:bg-rose-900/30">
+            <div class="text-xs text-rose-700 dark:text-rose-300">Greșite</div>
+            <div id="resWrong" class="text-xl font-extrabold text-rose-700 dark:text-rose-300 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-100/70 dark:bg-blue-900/30">
+            <div class="text-xs text-blue-700 dark:text-blue-300">Procent</div>
+            <div id="resPercent" class="text-xl font-extrabold text-blue-700 dark:text-blue-300 mt-1">0%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="retryWrongBtn" onclick="retryWrongQuestions()" class="hidden px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
+            🔁 Reia doar întrebările greșite
+          </button>
+          <button onclick="goHome()" class="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">
+            ← Înapoi la configurare
+          </button>
+        </div>
+      </div>
+
+      <!-- Recapitulare greșeli -->
+      <div id="wrongReviewContainer" class="hidden space-y-4">
+        <h3 class="text-lg font-bold">Întrebări greșite</h3>
+        <div id="wrongReviewList" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+    Grile Materiale de Construcții • Suport JSON Import, KaTeX &amp; Dark/Light Mode
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTE & SET IMPLICIT DE 3 ÎNTREBĂRI
+    // =========================================================================
+    const STORAGE_KEY_QUESTIONS = 'mc_quiz_questions_v2';
+    const STORAGE_KEY_THEME = 'mc_quiz_theme';
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 1,
+        chapter: 'PPT 1 - UM și caracteristici',
+        question: 'Unitatea de masura in sistem international (S.I.) pentru masa este:',
+        options: ['a) Kg', 'b) cm2/g', 'c) Kg/m3', 'd) m3', 'e) N'],
+        correct: [0],
+        source: 'PPT 1, slide 24, 30; Manual, p. 25 | Grile p. 34',
+        note: '',
+        isImage: false
+      },
+      {
+        id: 10,
+        chapter: 'PPT 1 - UM și caracteristici',
+        question: 'Care proprietate se masoara in S.I. in $m^3$?',
+        options: ['a) volumul aparent', 'b) volumul real', 'c) greutatea', 'd) masa', 'e) densitatea'],
+        correct: [0, 1],
+        source: 'PPT 1, slide 33; Manual, p. 25 | Grile p. 16',
+        note: '',
+        isImage: false
+      },
+      {
+        id: 37,
+        chapter: 'PPT 1 - UM și caracteristici',
+        question: 'Volumul aparent al unui corp poros cu forma geometrica neregulata determinat prin metoda parafinarii se calculeaza cu relatia:',
+        options: [
+          'a) $V = L \\times l \\times h$',
+          'b) $V_a = L \\times l \\times h$',
+          'c) $V = 25 - V_s$',
+          'd) $V_a = V_f - V_i - \\frac{m_2 - m_1}{\\rho_p}$'
+        ],
+        correct: [3],
+        source: 'PPT 1, slide 45; Manual, p. 28 | Grile p. 45',
+        note: '',
+        isImage: true
+      }
+    ];
+
+    // =========================================================================
+    // 2. STARE APLICAȚIE
+    // =========================================================================
+    let allQuestions = [];
+    let state = {
+      activeQuestions: [],
+      currentIndex: 0,
+      selectedIndices: new Set(),
+      answered: false,
+      correctCount: 0,
+      wrongCount: 0,
+      wrongQuestions: [],
+      sessionTitle: ''
+    };
+
+    // =========================================================================
+    // 3. INIȚIALIZARE & DARK/LIGHT MODE
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEY_THEME);
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved === 'dark' || (!saved && prefersDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      updateThemeIcons(isDark);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+      updateThemeIcons(isDark);
+    }
+
+    function updateThemeIcons(isDark) {
+      document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+      document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center ' +
+        (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800 dark:bg-slate-700');
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. GESTIONARE BANCĂ ÎNTREBĂRI (localStorage + IMPORT / EXPORT)
+    // =========================================================================
+    function loadQuestions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allQuestions = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Eroare la citirea din localStorage:', e);
+      }
+      allQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function saveQuestions() {
+      localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(allQuestions));
+    }
+
+    function triggerImport() {
+      document.getElementById('jsonFileInput').click();
+    }
+
+    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed) || parsed.length === 0) {
+            throw new Error('Fișierul JSON trebuie să conțină un array nevid de întrebări.');
+          }
+          // Validare minimă a structurii
+          const valid = parsed.filter(q =>
+            q && typeof q.question === 'string' && Array.isArray(q.options) && q.options.length > 0 && Array.isArray(q.correct)
+          );
+          if (valid.length === 0) {
+            throw new Error('Nicio întrebare nu respectă formatul cerut (question, options, correct).');
+          }
+          allQuestions = valid;
+          saveQuestions();
+          populateDashboard();
+          goHome();
+          showToast(`Import reușit! ${valid.length} întrebări încărcate și salvate.`, 'success');
+        } catch (err) {
+          showToast('Eroare la import: ' + err.message, 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    function downloadTemplateJSON() {
+      const blob = new Blob([JSON.stringify(DEFAULT_QUESTIONS, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sablon_grile_materiale.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Șablonul JSON a fost descărcat.', 'success');
+    }
+
+    function resetToDefaultBank() {
+      allQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      localStorage.removeItem(STORAGE_KEY_QUESTIONS);
+      populateDashboard();
+      goHome();
+      showToast('Banca a fost resetată la setul implicit (3 întrebări).', 'info');
+    }
+
+    // =========================================================================
+    // 5. DASHBOARD CONFIGURARE
+    // =========================================================================
+    function getChapterCounts() {
+      const counts = {};
+      allQuestions.forEach(q => {
+        const ch = (q.chapter || 'Necategorizat').trim();
+        counts[ch] = (counts[ch] || 0) + 1;
+      });
+      return counts;
+    }
+
+    function populateDashboard() {
+      const total = allQuestions.length;
+      document.getElementById('headerTotalCount').textContent = total;
+      document.getElementById('totalLoadedBadge').textContent = total;
+
+      const select = document.getElementById('chapterSelect');
+      const prevValue = select.value;
+      const counts = getChapterCounts();
+      const chapters = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'ro'));
+
+      select.innerHTML = '';
+      const allOpt = document.createElement('option');
+      allOpt.value = '__ALL__';
+      allOpt.textContent = `Toate capitolele (${total})`;
+      select.appendChild(allOpt);
+
+      const breakdown = document.getElementById('chapterBreakdown');
+      breakdown.innerHTML = '';
+
+      chapters.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = ch;
+        opt.textContent = `${ch} (${counts[ch]})`;
+        select.appendChild(opt);
+
+        const badge = document.createElement('span');
+        badge.className = 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300';
+        badge.textContent = `${ch}: ${counts[ch]}`;
+        breakdown.appendChild(badge);
+      });
+
+      if (prevValue && (prevValue === '__ALL__' || chapters.includes(prevValue))) {
+        select.value = prevValue;
+      } else {
+        select.value = '__ALL__';
+      }
+
+      onChapterChange();
+    }
+
+    function getFilteredBySelectedChapter() {
+      const ch = document.getElementById('chapterSelect').value;
+      if (ch === '__ALL__') return [...allQuestions];
+      return allQuestions.filter(q => (q.chapter || 'Necategorizat').trim() === ch);
+    }
+
+    function onChapterChange() {
+      const list = getFilteredBySelectedChapter();
+      const max = list.length;
+      const input = document.getElementById('questionCountInput');
+      document.getElementById('availableCountText').textContent = max;
+      input.max = max;
+      if (parseInt(input.value, 10) > max || !input.value) {
+        input.value = max;
+      }
+      if (max > 0 && parseInt(input.value, 10) < 1) {
+        input.value = 1;
+      }
+    }
+
+    function sanitizeQuestionCount() {
+      const max = getFilteredBySelectedChapter().length;
+      const input = document.getElementById('questionCountInput');
+      let val = parseInt(input.value, 10);
+      if (isNaN(val)) return;
+      if (val < 1) input.value = 1;
+      if (val > max) input.value = max;
+    }
+
+    function setQuickCount(n) {
+      const max = getFilteredBySelectedChapter().length;
+      const input = document.getElementById('questionCountInput');
+      input.value = n === 'all' ? max : Math.min(n, max);
+    }
+
+    // =========================================================================
+    // 6. NAVIGARE & PORNIRE QUIZ
+    // =========================================================================
+    function showView(viewId) {
+      ['dashboardView', 'quizView', 'resultsView'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      document.getElementById('homeBtn').classList.toggle('hidden', viewId === 'dashboardView');
+    }
+
+    function goHome() {
+      showView('dashboardView');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startQuizFromConfig() {
+      const pool = getFilteredBySelectedChapter();
+      if (pool.length === 0) {
+        showToast('Nu există întrebări în capitolul selectat.', 'error');
+        return;
+      }
+
+      const input = document.getElementById('questionCountInput');
+      let count = parseInt(input.value, 10);
+      if (isNaN(count) || count < 1) count = 1;
+      if (count > pool.length) count = pool.length;
+
+      const shouldShuffle = document.getElementById('shuffleToggle').checked;
+      const ordered = shouldShuffle ? shuffleArray(pool) : pool;
+      const selected = ordered.slice(0, count);
+
+      const chVal = document.getElementById('chapterSelect').value;
+      const title = chVal === '__ALL__' ? 'Toate capitolele' : chVal;
+      startSession(selected, title);
+    }
+
+    function retryWrongQuestions() {
+      const shouldShuffle = document.getElementById('shuffleToggle').checked;
+      const list = shouldShuffle ? shuffleArray(state.wrongQuestions) : [...state.wrongQuestions];
+      startSession(list, 'Recapitulare întrebări greșite');
+    }
+
+    function startSession(questions, title) {
+      state.activeQuestions = questions;
+      state.currentIndex = 0;
+      state.correctCount = 0;
+      state.wrongCount = 0;
+      state.wrongQuestions = [];
+      state.selectedIndices = new Set();
+      state.answered = false;
+      state.sessionTitle = title;
+
+      document.getElementById('quizChapterTitle').textContent = title;
+      document.getElementById('totalQuestionsText').textContent = questions.length;
+      showView('quizView');
+      renderQuestion();
+    }
+
+    // =========================================================================
+    // 7. RANDARE & VALIDARE ÎNTREBARE
+    // =========================================================================
+    function renderQuestion() {
+      const q = state.activeQuestions[state.currentIndex];
+      state.selectedIndices = new Set();
+      state.answered = false;
+
+      const total = state.activeQuestions.length;
+      const answeredTotal = state.correctCount + state.wrongCount;
+      const pct = answeredTotal === 0 ? 0 : Math.round((state.correctCount / answeredTotal) * 100);
+
+      document.getElementById('currentIndexText').textContent = state.currentIndex + 1;
+      document.getElementById('correctCountText').textContent = state.correctCount;
+      document.getElementById('wrongCountText').textContent = state.wrongCount;
+      document.getElementById('percentText').textContent = `${pct}%`;
+      document.getElementById('progressBar').style.width = `${(state.currentIndex / total) * 100}%`;
+
+      document.getElementById('qNumberBadge').textContent = `#${q.id ?? (state.currentIndex + 1)}`;
+      document.getElementById('imageBadge').classList.toggle('hidden', !q.isImage);
+      document.getElementById('multiBadge').classList.toggle('hidden', !(Array.isArray(q.correct) && q.correct.length > 1));
+      document.getElementById('selectedCountText').textContent = 'Selectate: 0';
+
+      const qTextEl = document.getElementById('questionText');
+      qTextEl.innerHTML = q.question;
+      renderMath(qTextEl);
+
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.idx = idx;
+        btn.onclick = () => toggleOption(idx);
+        btn.className = 'option-card w-full text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-blue-400 dark:hover:border-blue-500 flex items-center gap-3.5 cursor-pointer';
+
+        btn.innerHTML = `
+          <span class="opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 flex items-center justify-center text-xs font-extrabold"></span>
+          <span class="opt-text text-sm sm:text-base font-medium leading-snug flex-1">${optText}</span>
+          <span class="opt-status text-lg font-bold shrink-0"></span>
+        `;
+        container.appendChild(btn);
+        renderMath(btn);
+      });
+
+      document.getElementById('feedbackBox').classList.add('hidden');
+      document.getElementById('feedbackNote').classList.add('hidden');
+      document.getElementById('validationHint').textContent = 'Selectează cel puțin un răspuns pentru a putea verifica.';
+      updateActionButton();
+    }
+
+    function toggleOption(idx) {
+      if (state.answered) return;
+
+      if (state.selectedIndices.has(idx)) {
+        state.selectedIndices.delete(idx);
+      } else {
+        state.selectedIndices.add(idx);
+      }
+
+      document.getElementById('selectedCountText').textContent = `Selectate: ${state.selectedIndices.size}`;
+
+      document.querySelectorAll('#optionsContainer .option-card').forEach(btn => {
+        const i = parseInt(btn.dataset.idx, 10);
+        const selected = state.selectedIndices.has(i);
+        const marker = btn.querySelector('.opt-marker');
+
+        if (selected) {
+          btn.classList.add('border-blue-600', 'bg-blue-50', 'dark:bg-blue-950/40', 'dark:border-blue-500');
+          btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'bg-slate-50/70', 'dark:bg-slate-800/50');
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-blue-600 bg-blue-600 text-white flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '✓';
+        } else {
+          btn.classList.remove('border-blue-600', 'bg-blue-50', 'dark:bg-blue-950/40', 'dark:border-blue-500');
+          btn.classList.add('border-slate-200', 'dark:border-slate-700', 'bg-slate-50/70', 'dark:bg-slate-800/50');
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '';
+        }
+      });
+
+      updateActionButton();
+    }
+
+    function updateActionButton() {
+      const btn = document.getElementById('actionBtn');
+      if (!state.answered) {
+        const hasSelection = state.selectedIndices.size > 0;
+        btn.disabled = !hasSelection;
+        btn.textContent = 'Verifică răspunsul';
+        btn.className = hasSelection
+          ? 'w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20 cursor-pointer'
+          : 'w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed';
+      } else {
+        btn.disabled = false;
+        const isLast = state.currentIndex === state.activeQuestions.length - 1;
+        btn.textContent = isLast ? 'Vezi rezultatele →' : 'Următoarea întrebare →';
+        btn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 cursor-pointer';
+      }
+    }
+
+    function handleActionButton() {
+      if (state.selectedIndices.size === 0) return;
+      if (!state.answered) {
+        validateAnswer();
+      } else {
+        nextQuestion();
+      }
+    }
+
+    function validateAnswer() {
+      const q = state.activeQuestions[state.currentIndex];
+      state.answered = true;
+
+      const correctSet = new Set(q.correct);
+      const isExact =
+        correctSet.size === state.selectedIndices.size &&
+        [...correctSet].every(i => state.selectedIndices.has(i));
+
+      if (isExact) {
+        state.correctCount++;
+      } else {
+        state.wrongCount++;
+        state.wrongQuestions.push(q);
+      }
+
+      document.querySelectorAll('#optionsContainer .option-card').forEach(btn => {
+        btn.classList.add('locked', 'cursor-default');
+        const i = parseInt(btn.dataset.idx, 10);
+        const isCorrect = correctSet.has(i);
+        const isSelected = state.selectedIndices.has(i);
+        const marker = btn.querySelector('.opt-marker');
+        const status = btn.querySelector('.opt-status');
+
+        if (isCorrect) {
+          btn.className = 'option-card locked w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-500 flex items-center gap-3.5 cursor-default';
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-emerald-600 bg-emerald-600 text-white flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '✓';
+          status.textContent = '✓';
+          status.className = 'opt-status text-lg font-bold shrink-0 text-emerald-600 dark:text-emerald-400';
+        } else if (isSelected && !isCorrect) {
+          btn.className = 'option-card locked w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-500 flex items-center gap-3.5 cursor-default';
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-rose-600 bg-rose-600 text-white flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '✗';
+          status.textContent = '✗';
+          status.className = 'opt-status text-lg font-bold shrink-0 text-rose-600 dark:text-rose-400';
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      const answeredTotal = state.correctCount + state.wrongCount;
+      document.getElementById('correctCountText').textContent = state.correctCount;
+      document.getElementById('wrongCountText').textContent = state.wrongCount;
+      document.getElementById('percentText').textContent = `${Math.round((state.correctCount / answeredTotal) * 100)}%`;
+
+      const fb = document.getElementById('feedbackBox');
+      const fbTitle = document.getElementById('feedbackTitle');
+      const fbSource = document.getElementById('feedbackSource');
+      const fbNote = document.getElementById('feedbackNote');
+
+      fb.classList.remove('hidden');
+      if (isExact) {
+        fb.className = 'rounded-2xl p-4 sm:p-5 border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-100 text-sm space-y-2 fade-in';
+        fbTitle.textContent = '✓ Răspuns corect!';
+      } else {
+        fb.className = 'rounded-2xl p-4 sm:p-5 border border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-100 text-sm space-y-2 fade-in';
+        fbTitle.textContent = '✗ Răspuns greșit!';
+      }
+
+      fbSource.textContent = q.source ? `📖 Sursă: ${q.source}` : '';
+
+      if (q.note && q.note.trim() !== '') {
+        fbNote.innerHTML = `<strong>⚠️ Notă:</strong> ${q.note}`;
+        fbNote.classList.remove('hidden');
+        renderMath(fbNote);
+      } else {
+        fbNote.classList.add('hidden');
+      }
+
+      document.getElementById('validationHint').textContent = 'Apasă butonul pentru a continua.';
+      updateActionButton();
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < state.activeQuestions.length - 1) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    // =========================================================================
+    // 8. ECRAN REZULTATE
+    // =========================================================================
+    function finishQuiz() {
+      document.getElementById('progressBar').style.width = '100%';
+      showView('resultsView');
+
+      const total = state.activeQuestions.length;
+      const pct = Math.round((state.correctCount / total) * 100);
+
+      document.getElementById('resultIcon').textContent = pct >= 70 ? '🏆' : '📘';
+      document.getElementById('resultTitle').textContent = pct >= 70 ? 'Felicitări!' : 'Rezultat final';
+      document.getElementById('resultSubtitle').textContent = `${state.sessionTitle} • ${state.correctCount} din ${total} corecte`;
+
+      document.getElementById('resScore').textContent = `${state.correctCount}/${total}`;
+      document.getElementById('resCorrect').textContent = state.correctCount;
+      document.getElementById('resWrong').textContent = state.wrongCount;
+      document.getElementById('resPercent').textContent = `${pct}%`;
+
+      const retryBtn = document.getElementById('retryWrongBtn');
+      const reviewContainer = document.getElementById('wrongReviewContainer');
+      const reviewList = document.getElementById('wrongReviewList');
+
+      if (state.wrongQuestions.length > 0) {
+        retryBtn.classList.remove('hidden');
+        reviewContainer.classList.remove('hidden');
+        reviewList.innerHTML = '';
+
+        state.wrongQuestions.forEach(q => {
+          const correctText = q.correct
+            .map(idx => q.options[idx] || '')
+            .filter(Boolean)
+            .join('<br>');
+
+          const item = document.createElement('div');
+          item.className = 'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-2';
+          item.innerHTML = `
+            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">#${q.id ?? ''} • ${q.chapter || ''}</div>
+            <div class="font-bold text-sm sm:text-base">${q.question}</div>
+            <div class="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-xl">
+              <strong>Răspuns corect:</strong><br>${correctText}
+            </div>
+            ${q.source ? `<div class="text-xs text-slate-500 dark:text-slate-400">📖 ${q.source}</div>` : ''}
+            ${q.note ? `<div class="text-xs text-amber-800 dark:text-amber-300">⚠️ ${q.note}</div>` : ''}
+          `;
+          reviewList.appendChild(item);
+          renderMath(item);
+        });
+      } else {
+        retryBtn.classList.add('hidden');
+        reviewContainer.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // PORNIRE
+    // =========================================================================
+    initTheme();
+    loadQuestions();
+    populateDashboard();
+  </script>
+</body>
+</html>
