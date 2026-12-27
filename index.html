@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="ro" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grile Examen Chimie</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX pentru randarea formulelor matematice și chimice -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Firebase App, Auth & Firestore (compat pentru single-file HTML) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .option-card {
+      transition: all 0.16s ease;
+    }
+    .option-card:not(.locked):hover {
+      transform: translateY(-1px);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .katex { font-size: 1.04em; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Toast Notificări -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center"></div>
+
+  <!-- Input ascuns pentru import fișier JSON -->
+  <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- MODAL AUTENTIFICARE (Sign In / Sign Up) -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl space-y-5 fade-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="authModalTitle" class="text-xl font-extrabold">Autentificare</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Sincronizează progresul tău pe toate dispozitivele.
+          </p>
+        </div>
+        <button onclick="closeAuthModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          ✕
+        </button>
+      </div>
+
+      <div id="firebaseNotConfiguredBanner" class="hidden p-3 rounded-2xl bg-amber-100/80 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs">
+        <strong>Atenție:</strong> Nu ai completat încă <code>firebaseConfig</code> în <code>index.html</code>. Progresul se salvează momentan doar local în acest browser.
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div class="space-y-1.5">
+          <label for="authEmail" class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Email</label>
+          <input id="authEmail" type="email" required placeholder="nume@exemplu.ro" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="authPassword" class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Parolă</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="Minim 6 caractere" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div id="authError" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-3 rounded-xl"></div>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition">
+          Conectează-te
+        </button>
+      </form>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-slate-200 dark:border-slate-800 w-full"></div>
+        <span class="px-3 text-xs text-slate-400 bg-white dark:bg-slate-900 absolute">sau</span>
+      </div>
+
+      <button type="button" onclick="signInWithGoogle()" class="w-full py-3 rounded-2xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold flex items-center justify-center gap-2 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        Continuă cu Google
+      </button>
+
+      <div class="text-center text-xs text-slate-500 dark:text-slate-400">
+        <span id="authSwitchText">Nu ai cont încă?</span>
+        <button type="button" onclick="toggleAuthMode()" id="authSwitchBtn" class="ml-1 font-bold text-blue-600 dark:text-blue-400 hover:underline">
+          Creează cont
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER PRINCIPAL -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <button onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20 group-hover:bg-blue-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="font-extrabold text-sm sm:text-base tracking-tight leading-tight">
+            Grile Examen Chimie
+          </div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            <span id="headerTotalCount">3</span> întrebări • <span id="headerProgressCount">0</span> rezolvate
+          </div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="homeBtn" onclick="goHome()" class="hidden px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          ← Capitole
+        </button>
+
+        <!-- Auth Buttons -->
+        <button id="loginBtn" onclick="openAuthModal('signin')" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 transition">
+          Log in
+        </button>
+
+        <div id="userChip" class="hidden flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="userEmailText" class="text-xs font-semibold text-emerald-800 dark:text-emerald-200 max-w-[110px] sm:max-w-[160px] truncate"></span>
+          <button onclick="logoutUser()" title="Deconectare" class="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline">
+            Ieșire
+          </button>
+        </div>
+
+        <!-- Toggle Dark / Light Mode -->
+        <button id="themeToggle" onclick="toggleTheme()" aria-label="Schimbă tema" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg id="sunIcon" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONȚINUT PRINCIPAL -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== ECRAN 1: DASHBOARD PROGRES & CAPITOLE ==================== -->
+    <section id="dashboardView" class="fade-in space-y-6">
+
+      <!-- Card Progres Global & Sincronizare -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Progresul tău</h1>
+              <span id="syncStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Salvare locală
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <strong id="globalAnsweredText" class="text-slate-900 dark:text-slate-100">0</strong> din <strong id="totalLoadedBadge" class="text-slate-900 dark:text-slate-100">3</strong> întrebări rezolvate •
+              <span class="text-emerald-600 dark:text-emerald-400 font-semibold"><span id="globalCorrectText">0</span> corecte</span> •
+              <span class="text-rose-600 dark:text-rose-400 font-semibold"><span id="globalWrongText">0</span> greșite</span>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="triggerImport()" class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-bold transition">
+              ↑ Importă JSON
+            </button>
+            <button onclick="resetAllProgress()" class="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-bold transition">
+              ↺ Resetează tot progresul
+            </button>
+          </div>
+        </div>
+
+        <div class="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="globalProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Setări Sesiune (Filtre & Shuffle) -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">Setări sesiune</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Se aplică atunci când pornești un capitol sau „Toate capitolele”.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="questionCountInput" class="text-xs font-bold text-slate-600 dark:text-slate-300">Nr. întrebări:</label>
+            <input id="questionCountInput" type="number" min="1" placeholder="Toate" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <label class="flex items-center gap-2 px-3.5 py-2 rounded-2xl border border-blue-200 dark:border-blue-800/80 bg-blue-50/70 dark:bg-blue-950/30 cursor-pointer text-xs font-semibold select-none">
+            <input id="filterUnansweredOnly" type="checkbox" checked class="w-4 h-4 rounded accent-blue-600" />
+            <span>🎯 Doar întrebări nerăspunse (fără repetări)</span>
+          </label>
+          <label class="flex items-center gap-2 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer text-xs font-semibold select-none">
+            <input id="shuffleToggle" type="checkbox" checked class="w-4 h-4 rounded accent-blue-600" />
+            <span>🔀 Ordine aleatorie (Shuffle)</span>
+          </label>
+          <label class="flex items-center gap-2 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer text-xs font-semibold select-none">
+            <input id="filterImagesOnly" type="checkbox" class="w-4 h-4 rounded accent-purple-600" />
+            <span>🖼️ Doar formule / imagini</span>
+          </label>
+          <label class="flex items-center gap-2 px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 cursor-pointer text-xs font-semibold select-none">
+            <input id="filterNotesOnly" type="checkbox" class="w-4 h-4 rounded accent-amber-500" />
+            <span>⚠️ Doar cu atenționare (notă)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Listă Carduri Capitole -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold">Capitole</h2>
+          <button onclick="startChapterQuiz('__ALL__')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            ▶ Începe din toate capitolele
+          </button>
+        </div>
+
+        <div id="chaptersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populat dinamic -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ECRAN 2: QUIZ ==================== -->
+    <section id="quizView" class="hidden fade-in space-y-5">
+      <!-- Bară progres și scor -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div id="quizChapterTitle" class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Capitol</div>
+            <div class="text-sm sm:text-base font-bold">
+              Întrebarea <span id="currentIndexText">1</span> din <span id="totalQuestionsText">1</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+              ✓ Corecte: <span id="correctCountText">0</span>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">
+              ✗ Greșite: <span id="wrongCountText">0</span>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <span id="percentText">0%</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Card Întrebare -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="qNumberBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+              #1
+            </span>
+            <span id="imageBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 text-xs font-bold">
+              🖼️ Formulă / Imagine PDF
+            </span>
+            <span id="multiBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-xs font-bold">
+              ☑ Răspuns multiplu
+            </span>
+          </div>
+          <span id="selectedCountText" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Selectate: 0
+          </span>
+        </div>
+
+        <!-- Text întrebare -->
+        <div id="questionText" class="text-lg sm:text-xl font-bold leading-relaxed"></div>
+
+        <!-- Opțiuni -->
+        <div id="optionsContainer" class="space-y-3"></div>
+
+        <!-- Feedback după verificare -->
+        <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 border text-sm space-y-2 fade-in">
+          <div id="feedbackTitle" class="font-extrabold text-base"></div>
+          <div id="feedbackSource" class="text-xs sm:text-sm font-medium opacity-90"></div>
+          <div id="feedbackNote" class="hidden mt-2 p-3 rounded-xl bg-amber-100/80 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- Buton acțiune -->
+        <div class="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+          <p id="validationHint" class="text-xs text-slate-500 dark:text-slate-400">
+            Selectează cel puțin un răspuns pentru a putea verifica.
+          </p>
+          <button id="actionBtn" onclick="handleActionButton()" disabled class="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed">
+            Verifică răspunsul
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ECRAN 3: REZULTATE ==================== -->
+    <section id="resultsView" class="hidden fade-in space-y-6">
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-10 text-center shadow-sm space-y-6">
+        <div id="resultIcon" class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl bg-blue-100 dark:bg-blue-900/40">🎉</div>
+        <div class="space-y-1">
+          <h2 id="resultTitle" class="text-2xl sm:text-3xl font-extrabold">Rezultat final</h2>
+          <p id="resultSubtitle" class="text-sm text-slate-500 dark:text-slate-400"></p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+          <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800">
+            <div class="text-xs text-slate-500 dark:text-slate-400">Scor</div>
+            <div id="resScore" class="text-xl font-extrabold mt-1">0/0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-100/70 dark:bg-emerald-900/30">
+            <div class="text-xs text-emerald-700 dark:text-emerald-300">Corecte</div>
+            <div id="resCorrect" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-100/70 dark:bg-rose-900/30">
+            <div class="text-xs text-rose-700 dark:text-rose-300">Greșite</div>
+            <div id="resWrong" class="text-xl font-extrabold text-rose-700 dark:text-rose-300 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-100/70 dark:bg-blue-900/30">
+            <div class="text-xs text-blue-700 dark:text-blue-300">Procent</div>
+            <div id="resPercent" class="text-xl font-extrabold text-blue-700 dark:text-blue-300 mt-1">0%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="retryWrongBtn" onclick="retryWrongQuestions()" class="hidden px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
+            🔁 Reia doar întrebările greșite
+          </button>
+          <button onclick="goHome()" class="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">
+            ← Înapoi la capitole
+          </button>
+        </div>
+      </div>
+
+      <!-- Recapitulare greșeli -->
+      <div id="wrongReviewContainer" class="hidden space-y-4">
+        <h3 class="text-lg font-bold">Întrebări greșite</h3>
+        <div id="wrongReviewList" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+    Grile Examen Chimie
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURARE FIREBASE (ÎNLOCUIEȘTE CU DATELE TALE DIN FIREBASE CONSOLE)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "PUNE_API_KEY_AICI",
+      authDomain: "PUNE_AUTH_DOMAIN_AICI",
+      projectId: "PUNE_PROJECT_ID_AICI",
+      storageBucket: "PUNE_STORAGE_BUCKET_AICI",
+      messagingSenderId: "PUNE_SENDER_ID_AICI",
+      appId: "PUNE_APP_ID_AICI"
+    };
+
+    const isFirebaseConfigured = !firebaseConfig.apiKey.includes('PUNE_');
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let authMode = 'signin'; // 'signin' | 'signup'
+
+    if (isFirebaseConfigured && window.firebase) {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+      } catch (e) {
+        console.error('Eroare inițializare Firebase:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. CONSTANTE & SET IMPLICIT DE 3 ÎNTREBĂRI
+    // =========================================================================
+    const STORAGE_KEY_QUESTIONS = 'mc_quiz_questions_v2';
+    const STORAGE_KEY_PROGRESS = 'mc_quiz_progress_v1';
+    const STORAGE_KEY_THEME = 'mc_quiz_theme';
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 1,
+        chapter: 'PPT 1 - UM și caracteristici',
+        question: 'Unitatea de masura in sistem international (S.I.) pentru masa este:',
+        options: ['a) Kg', 'b) cm2/g', 'c) Kg/m3', 'd) m3', 'e) N'],
+        correct: [0],
+        source: 'PPT 1, slide 24, 30; Manual, p. 25 | Grile p. 34',
+        note: '',
+        isImage: false
+      },
+      {
+        id: 10,
+        chapter: 'PPT 1 - UM și caracteristici',
+        question: 'Care proprietate se masoara in S.I. in $m^3$?',
+        options: ['a) volumul aparent', 'b) volumul real', 'c) greutatea', 'd) masa', 'e) densitatea'],
+        correct: [0, 1],
+        source: 'PPT 1, slide 33; Manual, p. 25 | Grile p. 16',
+        note: '',
+        isImage: false
+      },
+      {
+        id: 37,
+        chapter: 'PPT 1 - UM și caracteristici',
+        question: 'Volumul aparent al unui corp poros cu forma geometrica neregulata determinat prin metoda parafinarii se calculeaza cu relatia:',
+        options: [
+          'a) $V = L \\times l \\times h$',
+          'b) $V_a = L \\times l \\times h$',
+          'c) $V = 25 - V_s$',
+          'd) $V_a = V_f - V_i - \\frac{m_2 - m_1}{\\rho_p}$'
+        ],
+        correct: [3],
+        source: 'PPT 1, slide 45; Manual, p. 28 | Grile p. 45',
+        note: '',
+        isImage: true
+      }
+    ];
+
+    // =========================================================================
+    // 3. STARE APLICAȚIE
+    // =========================================================================
+    let allQuestions = [];
+    let userProgress = {}; // { "id": "correct" | "wrong" }
+    let state = {
+      activeQuestions: [],
+      currentIndex: 0,
+      selectedIndices: new Set(),
+      answered: false,
+      correctCount: 0,
+      wrongCount: 0,
+      wrongQuestions: [],
+      sessionTitle: ''
+    };
+
+    function getQuestionKey(q) {
+      return String(q.id !== undefined && q.id !== null ? q.id : q.question.slice(0, 60));
+    }
+
+    // =========================================================================
+    // 4. TEMĂ, TOAST & KaTeX
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEY_THEME);
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved === 'dark' || (!saved && prefersDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      updateThemeIcons(isDark);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+      updateThemeIcons(isDark);
+    }
+
+    function updateThemeIcons(isDark) {
+      document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
+      document.getElementById('moonIcon').classList.toggle('hidden', isDark);
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center ' +
+        (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800 dark:bg-slate-700');
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function renderMath(el) {
+      el.innerHTML = el.innerHTML.replace(
+        /\b(mm|cm|dm|m|km)([23])\b(?![^<]*>)/g,
+        '$1<sup>$2</sup>'
+      );
+      if (window.renderMathInElement) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. AUTENTIFICARE FIREBASE & SINCRONIZARE PROGRES
+    // =========================================================================
+    function openAuthModal(mode = 'signin') {
+      authMode = mode;
+      updateAuthModalMode();
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('firebaseNotConfiguredBanner').classList.toggle('hidden', isFirebaseConfigured);
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function toggleAuthMode() {
+      authMode = authMode === 'signin' ? 'signup' : 'signin';
+      updateAuthModalMode();
+      document.getElementById('authError').classList.add('hidden');
+    }
+
+    function updateAuthModalMode() {
+      const isSignIn = authMode === 'signin';
+      document.getElementById('authModalTitle').textContent = isSignIn ? 'Autentificare' : 'Creare cont';
+      document.getElementById('authSubmitBtn').textContent = isSignIn ? 'Conectează-te' : 'Creează cont';
+      document.getElementById('authSwitchText').textContent = isSignIn ? 'Nu ai cont încă?' : 'Ai deja un cont?';
+      document.getElementById('authSwitchBtn').textContent = isSignIn ? 'Creează cont' : 'Conectează-te';
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('authError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      if (!auth) {
+        showAuthError('Firebase nu este configurat încă. Completează firebaseConfig în index.html.');
+        return;
+      }
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+
+      try {
+        if (authMode === 'signin') {
+          await auth.signInWithEmailAndPassword(email, password);
+          showToast('Conectat cu succes!', 'success');
+        } else {
+          await auth.createUserWithEmailAndPassword(email, password);
+          showToast('Cont creat și conectat!', 'success');
+        }
+        closeAuthModal();
+      } catch (err) {
+        showAuthError(err.message || 'A apărut o eroare la autentificare.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function signInWithGoogle() {
+      if (!auth) {
+        showAuthError('Firebase nu este configurat încă. Completează firebaseConfig în index.html.');
+        return;
+      }
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await auth.signInWithPopup(provider);
+        closeAuthModal();
+        showToast('Conectat cu Google!', 'success');
+      } catch (err) {
+        showAuthError(err.message || 'Eroare la conectarea cu Google.');
+      }
+    }
+
+    async function logoutUser() {
+      if (!auth) return;
+      await auth.signOut();
+      showToast('Te-ai deconectat.', 'info');
+    }
+
+    function updateAuthUI() {
+      const loginBtn = document.getElementById('loginBtn');
+      const userChip = document.getElementById('userChip');
+      const userEmailText = document.getElementById('userEmailText');
+      const syncBadge = document.getElementById('syncStatusBadge');
+
+      if (currentUser) {
+        loginBtn.classList.add('hidden');
+        userChip.classList.remove('hidden');
+        userEmailText.textContent = currentUser.email || 'Cont activ';
+        syncBadge.textContent = 'Sincronizat în cloud';
+        syncBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+      } else {
+        loginBtn.classList.remove('hidden');
+        userChip.classList.add('hidden');
+        syncBadge.textContent = isFirebaseConfigured ? 'Salvare locală (neconectat)' : 'Salvare locală';
+        syncBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+      }
+    }
+
+    async function loadProgress() {
+      let localData = {};
+      try {
+        localData = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || '{}') || {};
+      } catch {
+        localData = {};
+      }
+
+      if (currentUser && db) {
+        try {
+          const doc = await db.collection('progress').doc(currentUser.uid).get();
+          const cloudData = doc.exists ? (doc.data().answers || {}) : {};
+          // Combinăm progresul local cu cel din cloud (cloud are prioritate dacă există)
+          userProgress = { ...localData, ...cloudData };
+          localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(userProgress));
+          // Dacă erau întrebări făcute local care nu erau în cloud, le urcăm acum
+          if (Object.keys(localData).length > Object.keys(cloudData).length) {
+            await db.collection('progress').doc(currentUser.uid).set(
+              { answers: userProgress, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
+              { merge: true }
+            );
+          }
+          return;
+        } catch (e) {
+          console.error('Eroare la încărcarea progresului din Firestore:', e);
+        }
+      }
+
+      userProgress = localData;
+    }
+
+    async function saveProgress() {
+      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(userProgress));
+      if (currentUser && db) {
+        try {
+          await db.collection('progress').doc(currentUser.uid).set(
+            { answers: userProgress, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }
+          );
+        } catch (e) {
+          console.error('Eroare la salvarea progresului în Firestore:', e);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. GESTIONARE BANCĂ ÎNTREBĂRI
+    // =========================================================================
+    async function loadQuestions() {
+      try {
+        const response = await fetch('./intrebari.json');
+        if (response.ok) {
+          const parsed = await response.json();
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allQuestions = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Nu am putut încărca intrebari.json:', e);
+      }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            allQuestions = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Eroare la citirea din localStorage:', e);
+      }
+
+      allQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function saveQuestions() {
+      localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(allQuestions));
+    }
+
+    function triggerImport() {
+      document.getElementById('jsonFileInput').click();
+    }
+
+    document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed) || parsed.length === 0) {
+            throw new Error('Fișierul JSON trebuie să conțină un array nevid de întrebări.');
+          }
+          const valid = parsed.filter(q =>
+            q && typeof q.question === 'string' && Array.isArray(q.options) && q.options.length > 0 && Array.isArray(q.correct)
+          );
+          if (valid.length === 0) {
+            throw new Error('Nicio întrebare nu respectă formatul cerut.');
+          }
+          allQuestions = valid;
+          saveQuestions();
+          populateDashboard();
+          goHome();
+          showToast(`Import reușit! ${valid.length} întrebări încărcate.`, 'success');
+        } catch (err) {
+          showToast('Eroare la import: ' + err.message, 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // =========================================================================
+    // 7. DASHBOARD CARDURI CAPITOLE & RESET
+    // =========================================================================
+    function getChapterGroups() {
+      const groups = {};
+      allQuestions.forEach(q => {
+        const ch = (q.chapter || 'Necategorizat').trim();
+        if (!groups[ch]) groups[ch] = [];
+        groups[ch].push(q);
+      });
+      return groups;
+    }
+
+    function populateDashboard() {
+      const total = allQuestions.length;
+      let globalAnswered = 0;
+      let globalCorrect = 0;
+      let globalWrong = 0;
+
+      allQuestions.forEach(q => {
+        const st = userProgress[getQuestionKey(q)];
+        if (st === 'correct') { globalAnswered++; globalCorrect++; }
+        else if (st === 'wrong') { globalAnswered++; globalWrong++; }
+      });
+
+      const globalPct = total === 0 ? 0 : Math.round((globalAnswered / total) * 100);
+      document.getElementById('headerTotalCount').textContent = total;
+      document.getElementById('headerProgressCount').textContent = globalAnswered;
+      document.getElementById('totalLoadedBadge').textContent = total;
+      document.getElementById('globalAnsweredText').textContent = globalAnswered;
+      document.getElementById('globalCorrectText').textContent = globalCorrect;
+      document.getElementById('globalWrongText').textContent = globalWrong;
+      document.getElementById('globalProgressBar').style.width = `${globalPct}%`;
+
+      const groups = getChapterGroups();
+      const chapters = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'ro'));
+      const grid = document.getElementById('chaptersGrid');
+      grid.innerHTML = '';
+
+      chapters.forEach(ch => {
+        const qs = groups[ch];
+        const chTotal = qs.length;
+        let chCorrect = 0;
+        let chWrong = 0;
+        qs.forEach(q => {
+          const st = userProgress[getQuestionKey(q)];
+          if (st === 'correct') chCorrect++;
+          else if (st === 'wrong') chWrong++;
+        });
+        const chAnswered = chCorrect + chWrong;
+        const chRemaining = chTotal - chAnswered;
+        const chPct = chTotal === 0 ? 0 : Math.round((chAnswered / chTotal) * 100);
+        const safeName = ch.replace(/'/g, "\\'");
+
+        const card = document.createElement('div');
+        card.className = 'rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4';
+        card.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-bold text-sm sm:text-base leading-snug">${ch}</h3>
+              <span class="shrink-0 px-2.5 py-1 rounded-xl text-xs font-extrabold ${chPct === 100 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}">
+                ${chAnswered}/${chTotal}
+              </span>
+            </div>
+
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${chPct === 100 ? 'bg-emerald-500' : 'bg-blue-600'} rounded-full transition-all duration-300" style="width: ${chPct}%"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span>Rămase: <strong class="text-slate-800 dark:text-slate-200">${chRemaining}</strong></span>
+              <span class="text-emerald-600 dark:text-emerald-400">✓ ${chCorrect}</span>
+              <span class="text-rose-600 dark:text-rose-400">✗ ${chWrong}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <button onclick="startChapterQuiz('${safeName}')" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition">
+              ${chRemaining === 0 ? 'Refă (dezactivează filtrul)' : '▶ Continuă'}
+            </button>
+            ${chWrong > 0 ? `
+              <button onclick="startChapterWrongQuiz('${safeName}')" title="Reia doar greșelile din acest capitol" class="py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-xs font-bold transition">
+                ✗ ${chWrong}
+              </button>
+            ` : ''}
+            ${chAnswered > 0 ? `
+              <button onclick="resetChapterProgress('${safeName}')" title="Resetează progresul capitolului" class="py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
+                ↺
+              </button>
+            ` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function resetChapterProgress(chapterName) {
+      allQuestions.forEach(q => {
+        const ch = (q.chapter || 'Necategorizat').trim();
+        if (ch === chapterName) {
+          delete userProgress[getQuestionKey(q)];
+        }
+      });
+      saveProgress();
+      populateDashboard();
+      showToast(`Progresul pentru „${chapterName}” a fost resetat.`, 'info');
+    }
+
+    function resetAllProgress() {
+      userProgress = {};
+      saveProgress();
+      populateDashboard();
+      showToast('Tot progresul a fost resetat.', 'info');
+    }
+
+    // =========================================================================
+    // 8. NAVIGARE & PORNIRE QUIZ
+    // =========================================================================
+    function showView(viewId) {
+      ['dashboardView', 'quizView', 'resultsView'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      document.getElementById('homeBtn').classList.toggle('hidden', viewId === 'dashboardView');
+    }
+
+    function goHome() {
+      populateDashboard();
+      showView('dashboardView');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startChapterQuiz(chapterName) {
+      const unansweredOnly = document.getElementById('filterUnansweredOnly').checked;
+      const imagesOnly = document.getElementById('filterImagesOnly').checked;
+      const notesOnly = document.getElementById('filterNotesOnly').checked;
+      const shouldShuffle = document.getElementById('shuffleToggle').checked;
+      const countRaw = parseInt(document.getElementById('questionCountInput').value, 10);
+
+      let pool = chapterName === '__ALL__'
+        ? [...allQuestions]
+        : allQuestions.filter(q => (q.chapter || 'Necategorizat').trim() === chapterName);
+
+      if (unansweredOnly) {
+        pool = pool.filter(q => !userProgress[getQuestionKey(q)]);
+      }
+      if (imagesOnly) {
+        pool = pool.filter(q =>
+          Boolean(q.isImage) ||
+          (q.question && q.question.includes('$')) ||
+          (Array.isArray(q.options) && q.options.some(opt => opt.includes('$')))
+        );
+      }
+      if (notesOnly) {
+        pool = pool.filter(q => q.note && q.note.trim() !== '');
+      }
+
+      if (pool.length === 0) {
+        showToast(
+          unansweredOnly
+            ? 'Ai răspuns deja la toate întrebările din selecție! Apasă ↺ pe capitol pentru resetare sau debifează „Doar nerăspunse”.'
+            : 'Nu există întrebări care să respecte filtrele selectate.',
+          'info'
+        );
+        return;
+      }
+
+      let ordered = shouldShuffle ? shuffleArray(pool) : pool;
+      if (!isNaN(countRaw) && countRaw > 0 && countRaw < ordered.length) {
+        ordered = ordered.slice(0, countRaw);
+      }
+
+      const title = chapterName === '__ALL__' ? 'Toate capitolele' : chapterName;
+      startSession(ordered, title);
+    }
+
+    function startChapterWrongQuiz(chapterName) {
+      const shouldShuffle = document.getElementById('shuffleToggle').checked;
+      const pool = allQuestions.filter(q =>
+        (q.chapter || 'Necategorizat').trim() === chapterName &&
+        userProgress[getQuestionKey(q)] === 'wrong'
+      );
+      if (pool.length === 0) return;
+      const ordered = shouldShuffle ? shuffleArray(pool) : pool;
+      startSession(ordered, `${chapterName} (Greșite)`);
+    }
+
+    function retryWrongQuestions() {
+      const shouldShuffle = document.getElementById('shuffleToggle').checked;
+      const list = shouldShuffle ? shuffleArray(state.wrongQuestions) : [...state.wrongQuestions];
+      startSession(list, 'Recapitulare întrebări greșite');
+    }
+
+    function shuffleQuestionOptions(q) {
+      const correctSet = new Set(q.correct);
+      const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+      const items = q.options.map((opt, idx) => ({
+        text: opt.replace(/^[a-zA-Z]\)\s*/, ''),
+        isCorrect: correctSet.has(idx),
+        oldLetter: letters[idx] || ''
+      }));
+
+      const shuffled = shuffleArray(items);
+      const newOptions = [];
+      const newCorrect = [];
+      const letterMap = {};
+
+      shuffled.forEach((item, newIdx) => {
+        const newLetter = letters[newIdx] || '';
+        const prefix = newLetter ? `${newLetter}) ` : '';
+        newOptions.push(prefix + item.text);
+        if (item.isCorrect) newCorrect.push(newIdx);
+        if (item.oldLetter && newLetter) {
+          letterMap[item.oldLetter.toLowerCase()] = newLetter;
+        }
+      });
+
+      let updatedNote = q.note || '';
+      if (updatedNote) {
+        updatedNote = updatedNote.replace(
+          /\b(varianta|variantele|var\.?)\s+([a-h])\b/gi,
+          (match, word, oldL) => {
+            const newL = letterMap[oldL.toLowerCase()];
+            if (!newL) return match;
+            const formatted = oldL === oldL.toUpperCase() ? newL.toUpperCase() : newL;
+            return `${word} ${formatted}`;
+          }
+        );
+      }
+
+      return { ...q, options: newOptions, correct: newCorrect, note: updatedNote };
+    }
+
+    function startSession(questions, title) {
+      state.activeQuestions = questions.map(q => shuffleQuestionOptions(q));
+      state.currentIndex = 0;
+      state.correctCount = 0;
+      state.wrongCount = 0;
+      state.wrongQuestions = [];
+      state.selectedIndices = new Set();
+      state.answered = false;
+      state.sessionTitle = title;
+
+      document.getElementById('quizChapterTitle').textContent = title;
+      document.getElementById('totalQuestionsText').textContent = questions.length;
+      showView('quizView');
+      renderQuestion();
+    }
+
+    // =========================================================================
+    // 9. RANDARE & VALIDARE ÎNTREBARE
+    // =========================================================================
+    function renderQuestion() {
+      const q = state.activeQuestions[state.currentIndex];
+      state.selectedIndices = new Set();
+      state.answered = false;
+
+      const total = state.activeQuestions.length;
+      const answeredTotal = state.correctCount + state.wrongCount;
+      const pct = answeredTotal === 0 ? 0 : Math.round((state.correctCount / answeredTotal) * 100);
+
+      document.getElementById('currentIndexText').textContent = state.currentIndex + 1;
+      document.getElementById('correctCountText').textContent = state.correctCount;
+      document.getElementById('wrongCountText').textContent = state.wrongCount;
+      document.getElementById('percentText').textContent = `${pct}%`;
+      document.getElementById('progressBar').style.width = `${(state.currentIndex / total) * 100}%`;
+
+      document.getElementById('qNumberBadge').textContent = `#${q.id ?? (state.currentIndex + 1)}`;
+      const hasFormula =
+        Boolean(q.isImage) ||
+        (q.question && q.question.includes('$')) ||
+        (Array.isArray(q.options) && q.options.some(opt => opt.includes('$')));
+      document.getElementById('imageBadge').classList.toggle('hidden', !hasFormula);
+      document.getElementById('multiBadge').classList.toggle('hidden', !(Array.isArray(q.correct) && q.correct.length > 1));
+      document.getElementById('selectedCountText').textContent = 'Selectate: 0';
+
+      const qTextEl = document.getElementById('questionText');
+      qTextEl.innerHTML = q.question;
+      renderMath(qTextEl);
+
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.idx = idx;
+        btn.onclick = () => toggleOption(idx);
+        btn.className = 'option-card w-full text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-blue-400 dark:hover:border-blue-500 flex items-center gap-3.5 cursor-pointer';
+
+        btn.innerHTML = `
+          <span class="opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 flex items-center justify-center text-xs font-extrabold"></span>
+          <span class="opt-text text-sm sm:text-base font-medium leading-snug flex-1">${optText}</span>
+          <span class="opt-status text-lg font-bold shrink-0"></span>
+        `;
+        container.appendChild(btn);
+        renderMath(btn);
+      });
+
+      document.getElementById('feedbackBox').classList.add('hidden');
+      document.getElementById('feedbackNote').classList.add('hidden');
+      document.getElementById('validationHint').textContent = 'Selectează cel puțin un răspuns pentru a putea verifica.';
+      updateActionButton();
+    }
+
+    function toggleOption(idx) {
+      if (state.answered) return;
+
+      if (state.selectedIndices.has(idx)) {
+        state.selectedIndices.delete(idx);
+      } else {
+        state.selectedIndices.add(idx);
+      }
+
+      document.getElementById('selectedCountText').textContent = `Selectate: ${state.selectedIndices.size}`;
+
+      document.querySelectorAll('#optionsContainer .option-card').forEach(btn => {
+        const i = parseInt(btn.dataset.idx, 10);
+        const selected = state.selectedIndices.has(i);
+        const marker = btn.querySelector('.opt-marker');
+
+        if (selected) {
+          btn.classList.add('border-blue-600', 'bg-blue-50', 'dark:bg-blue-950/40', 'dark:border-blue-500');
+          btn.classList.remove('border-slate-200', 'dark:border-slate-700', 'bg-slate-50/70', 'dark:bg-slate-800/50');
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-blue-600 bg-blue-600 text-white flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '✓';
+        } else {
+          btn.classList.remove('border-blue-600', 'bg-blue-50', 'dark:bg-blue-950/40', 'dark:border-blue-500');
+          btn.classList.add('border-slate-200', 'dark:border-slate-700', 'bg-slate-50/70', 'dark:bg-slate-800/50');
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '';
+        }
+      });
+
+      updateActionButton();
+    }
+
+    function updateActionButton() {
+      const btn = document.getElementById('actionBtn');
+      if (!state.answered) {
+        const hasSelection = state.selectedIndices.size > 0;
+        btn.disabled = !hasSelection;
+        btn.textContent = 'Verifică răspunsul';
+        btn.className = hasSelection
+          ? 'w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20 cursor-pointer'
+          : 'w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed';
+      } else {
+        btn.disabled = false;
+        const isLast = state.currentIndex === state.activeQuestions.length - 1;
+        btn.textContent = isLast ? 'Vezi rezultatele →' : 'Următoarea întrebare →';
+        btn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm transition bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 cursor-pointer';
+      }
+    }
+
+    function handleActionButton() {
+      if (state.selectedIndices.size === 0) return;
+      if (!state.answered) {
+        validateAnswer();
+      } else {
+        nextQuestion();
+      }
+    }
+
+    function validateAnswer() {
+      const q = state.activeQuestions[state.currentIndex];
+      state.answered = true;
+
+      const correctSet = new Set(q.correct);
+      const isExact =
+        correctSet.size === state.selectedIndices.size &&
+        [...correctSet].every(i => state.selectedIndices.has(i));
+
+      if (isExact) {
+        state.correctCount++;
+      } else {
+        state.wrongCount++;
+        state.wrongQuestions.push(q);
+      }
+
+      // Salvăm progresul per întrebare (local + cloud)
+      userProgress[getQuestionKey(q)] = isExact ? 'correct' : 'wrong';
+      saveProgress();
+
+      document.querySelectorAll('#optionsContainer .option-card').forEach(btn => {
+        btn.classList.add('locked', 'cursor-default');
+        const i = parseInt(btn.dataset.idx, 10);
+        const isCorrect = correctSet.has(i);
+        const isSelected = state.selectedIndices.has(i);
+        const marker = btn.querySelector('.opt-marker');
+        const status = btn.querySelector('.opt-status');
+
+        if (isCorrect) {
+          btn.className = 'option-card locked w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-500 flex items-center gap-3.5 cursor-default';
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-emerald-600 bg-emerald-600 text-white flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '✓';
+          status.textContent = '✓';
+          status.className = 'opt-status text-lg font-bold shrink-0 text-emerald-600 dark:text-emerald-400';
+        } else if (isSelected && !isCorrect) {
+          btn.className = 'option-card locked w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-500 flex items-center gap-3.5 cursor-default';
+          marker.className = 'opt-marker w-7 h-7 shrink-0 rounded-lg border-2 border-rose-600 bg-rose-600 text-white flex items-center justify-center text-xs font-extrabold';
+          marker.textContent = '✗';
+          status.textContent = '✗';
+          status.className = 'opt-status text-lg font-bold shrink-0 text-rose-600 dark:text-rose-400';
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      const answeredTotal = state.correctCount + state.wrongCount;
+      document.getElementById('correctCountText').textContent = state.correctCount;
+      document.getElementById('wrongCountText').textContent = state.wrongCount;
+      document.getElementById('percentText').textContent = `${Math.round((state.correctCount / answeredTotal) * 100)}%`;
+
+      const fb = document.getElementById('feedbackBox');
+      const fbTitle = document.getElementById('feedbackTitle');
+      const fbSource = document.getElementById('feedbackSource');
+      const fbNote = document.getElementById('feedbackNote');
+
+      fb.classList.remove('hidden');
+      if (isExact) {
+        fb.className = 'rounded-2xl p-4 sm:p-5 border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-100 text-sm space-y-2 fade-in';
+        fbTitle.textContent = '✓ Răspuns corect!';
+      } else {
+        fb.className = 'rounded-2xl p-4 sm:p-5 border border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-100 text-sm space-y-2 fade-in';
+        fbTitle.textContent = '✗ Răspuns greșit!';
+      }
+
+      fbSource.textContent = q.source ? `📖 Sursă: ${q.source}` : '';
+
+      if (q.note && q.note.trim() !== '') {
+        fbNote.innerHTML = `<strong>⚠️ Notă:</strong> ${q.note}`;
+        fbNote.classList.remove('hidden');
+        renderMath(fbNote);
+      } else {
+        fbNote.classList.add('hidden');
+      }
+
+      document.getElementById('validationHint').textContent = 'Apasă butonul pentru a continua.';
+      updateActionButton();
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < state.activeQuestions.length - 1) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    // =========================================================================
+    // 10. ECRAN REZULTATE
+    // =========================================================================
+    function finishQuiz() {
+      document.getElementById('progressBar').style.width = '100%';
+      showView('resultsView');
+
+      const total = state.activeQuestions.length;
+      const pct = Math.round((state.correctCount / total) * 100);
+
+      document.getElementById('resultIcon').textContent = pct >= 70 ? '🏆' : '📘';
+      document.getElementById('resultTitle').textContent = pct >= 70 ? 'Felicitări!' : 'Rezultat final';
+      document.getElementById('resultSubtitle').textContent = `${state.sessionTitle} • ${state.correctCount} din ${total} corecte`;
+
+      document.getElementById('resScore').textContent = `${state.correctCount}/${total}`;
+      document.getElementById('resCorrect').textContent = state.correctCount;
+      document.getElementById('resWrong').textContent = state.wrongCount;
+      document.getElementById('resPercent').textContent = `${pct}%`;
+
+      const retryBtn = document.getElementById('retryWrongBtn');
+      const reviewContainer = document.getElementById('wrongReviewContainer');
+      const reviewList = document.getElementById('wrongReviewList');
+
+      if (state.wrongQuestions.length > 0) {
+        retryBtn.classList.remove('hidden');
+        reviewContainer.classList.remove('hidden');
+        reviewList.innerHTML = '';
+
+        state.wrongQuestions.forEach(q => {
+          const correctText = q.correct
+            .map(idx => q.options[idx] || '')
+            .filter(Boolean)
+            .join('<br>');
+
+          const item = document.createElement('div');
+          item.className = 'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-2';
+          item.innerHTML = `
+            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">#${q.id ?? ''} • ${q.chapter || ''}</div>
+            <div class="font-bold text-sm sm:text-base">${q.question}</div>
+            <div class="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-xl">
+              <strong>Răspuns corect:</strong><br>${correctText}
+            </div>
+            ${q.source ? `<div class="text-xs text-slate-500 dark:text-slate-400">📖 ${q.source}</div>` : ''}
+            ${q.note ? `<div class="text-xs text-amber-800 dark:text-amber-300">⚠️ ${q.note}</div>` : ''}
+          `;
+          reviewList.appendChild(item);
+          renderMath(item);
+        });
+      } else {
+        retryBtn.classList.add('hidden');
+        reviewContainer.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // PORNIRE
+    // =========================================================================
+    initTheme();
+    updateAuthUI();
+
+    (async () => {
+      await loadQuestions();
+      await loadProgress();
+      populateDashboard();
+
+      if (auth) {
+        auth.onAuthStateChanged(async (user) => {
+          currentUser = user;
+          updateAuthUI();
+          await loadProgress();
+          populateDashboard();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
