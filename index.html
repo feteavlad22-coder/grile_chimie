@@ -562,6 +562,7 @@
       el.classList.remove('hidden');
     }
 
+    
     async function handleAuthSubmit(e) {
       e.preventDefault();
       if (!auth) {
@@ -582,31 +583,30 @@
           showToast('Cont creat și conectat!', 'success');
         }
         closeAuthModal();
-      } } catch (err) {
-  let mesaj = 'A apărut o eroare la autentificare.';
-  if (err.code === 'auth/invalid-credential') {
-    mesaj = 'Emailul sau parola sunt incorecte.';
-  } else if (err.code === 'auth/user-not-found') {
-    mesaj = 'Nu există niciun cont cu acest email.';
-  } else if (err.code === 'auth/wrong-password') {
-    mesaj = 'Parola este incorectă.';
-  } else if (err.code === 'auth/email-already-in-use') {
-    mesaj = 'Există deja un cont cu acest email.';
-  } else if (err.code === 'auth/weak-password') {
-    mesaj = 'Parola este prea slabă (minim 6 caractere).';
-  } else if (err.code === 'auth/invalid-email') {
-    mesaj = 'Adresa de email nu este validă.';
-  } else if (err.code === 'auth/too-many-requests') {
-    mesaj = 'Prea multe încercări eșuate. Încearcă din nou mai târziu.';
-  }
-  showAuthError(mesaj);
-} finally {
-  btn.disabled = false;
-}
+      } catch (err) {
+        let mesaj = 'A apărut o eroare la autentificare.';
+        if (err.code === 'auth/invalid-credential') {
+          mesaj = 'Emailul sau parola sunt incorecte.';
+        } else if (err.code === 'auth/user-not-found') {
+          mesaj = 'Nu există niciun cont cu acest email.';
+        } else if (err.code === 'auth/wrong-password') {
+          mesaj = 'Parola este incorectă.';
+        } else if (err.code === 'auth/email-already-in-use') {
+          mesaj = 'Există deja un cont cu acest email.';
+        } else if (err.code === 'auth/weak-password') {
+          mesaj = 'Parola este prea slabă (minim 6 caractere).';
+        } else if (err.code === 'auth/invalid-email') {
+          mesaj = 'Adresa de email nu este validă.';
+        } else if (err.code === 'auth/too-many-requests') {
+          mesaj = 'Prea multe încercări eșuate. Încearcă din nou mai târziu.';
+        }
+        showAuthError(mesaj);
       } finally {
         btn.disabled = false;
       }
     }
+   
+  
 
     async function signInWithGoogle() {
       if (!auth) {
