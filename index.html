@@ -87,10 +87,14 @@
           <input id="authEmail" type="email" required placeholder="nume@exemplu.ro" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div class="space-y-1.5">
-          <label for="authPassword" class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Parolă</label>
+          <div class="flex items-center justify-between">
+            <label for="authPassword" class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Parolă</label>
+            <button type="button" id="forgotPasswordBtn" onclick="handlePasswordReset()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+              Ai uitat parola?
+            </button>
+          </div>
           <input id="authPassword" type="password" required minlength="6" placeholder="Minim 6 caractere" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
-
         <div id="authError" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-3 rounded-xl"></div>
 
         <button id="authSubmitBtn" type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition">
@@ -554,6 +558,7 @@
       document.getElementById('authSubmitBtn').textContent = isSignIn ? 'Conectează-te' : 'Creează cont';
       document.getElementById('authSwitchText').textContent = isSignIn ? 'Nu ai cont încă?' : 'Ai deja un cont?';
       document.getElementById('authSwitchBtn').textContent = isSignIn ? 'Creează cont' : 'Conectează-te';
+      document.getElementById('forgotPasswordBtn').classList.toggle('hidden', !isSignIn);
     }
 
     function showAuthError(msg) {
@@ -620,6 +625,34 @@
         showToast('Conectat cu Google!', 'success');
       } catch (err) {
         showAuthError(err.message || 'Eroare la conectarea cu Google.');
+      }
+    }
+    async function handlePasswordReset() {
+      if (!auth) {
+        showAuthError('Firebase nu este configurat încă. Completează firebaseConfig în index.html.');
+        return;
+      }
+      const email = document.getElementById('authEmail').value.trim();
+      if (!email) {
+        showAuthError('Introdu mai întâi adresa de email în câmpul de sus, apoi apasă „Ai uitat parola?”.');
+        document.getElementById('authEmail').focus();
+        return;
+      }
+
+      try {
+        await auth.sendPasswordResetEmail(email);
+        document.getElementById('authError').classList.add('hidden');
+        showToast('Emailul de resetare a fost trimis! Verifică inbox-ul (și Spam).', 'success');
+      } catch (err) {
+        let mesaj = 'Nu am putut trimite emailul de resetare.';
+        if (err.code === 'auth/invalid-email') {
+          mesaj = 'Adresa de email nu este validă.';
+        } else if (err.code === 'auth/user-not-found') {
+          mesaj = 'Nu există niciun cont cu acest email.';
+        } else if (err.code === 'auth/too-many-requests') {
+          mesaj = 'Prea multe încercări. Încearcă din nou mai târziu.';
+        }
+        showAuthError(mesaj);
       }
     }
 
