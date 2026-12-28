@@ -57,7 +57,7 @@
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
 
   <!-- Toast Notificări -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center"></div>
 
   <!-- Input ascuns pentru import fișier JSON -->
   <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
@@ -508,7 +508,7 @@
     function showToast(message, type = 'info') {
       const toast = document.getElementById('toast');
       toast.textContent = message;
-      toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center ' +
+      toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all max-w-[92vw] text-center ' +
         (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800 dark:bg-slate-700');
       toast.classList.remove('hidden');
       clearTimeout(toast._t);
