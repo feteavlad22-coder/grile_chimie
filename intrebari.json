@@ -1549,7 +1549,7 @@
     "id": 78,
     "chapter": "Unitati de masura",
     "chapterTitle": "PPT 1 – UM și caracteristici",
-    "question": "Cu relația si - \\frac{\\rho_a}{\\rho}$ se calculează:",
+    "question": "Cu relația si - $\\frac{\\rho_a}{\\rho}$ se calculează:",
     "options": [
       "absorbția de apă a cărămizii",
       "rezistența la compresiune a cărămizii",
@@ -6943,26 +6943,6 @@
       0
     ],
     "source": "PPT 4, slide 11  ·  Grile p. 216",
-    "note": "",
-    "isImage": false,
-    "page": 59
-  },
-  {
-    "id": 343,
-    "chapter": "Bitum",
-    "chapterTitle": "PPT 4 – Bitum",
-    "question": "Tixotropia bitumului este:",
-    "options": [
-      "fenomenul de pierdere a plasticitatii si transformarea bitumului intr-un material friabil",
-      "capacitatea bitumului de a umecta unele suprafete si de a fi adsorbit de acesta",
-      "rezistenta bitumului la actiunea coroziva a HNO3 si H2SO4 concentrate",
-      "proprietatea bitumurilor de a fi prelucrate in starea lor naturala foarte usor datorita marii lor deformabilitati",
-      "proprietatea bitumurilor de a trece sub influenta temperaturii in stare plastic-fluida si revenirea la starea initiala la scaderea temperaturii"
-    ],
-    "correct": [
-      4
-    ],
-    "source": "PPT 4, slide 11  ·  Grile p. 362",
     "note": "",
     "isImage": false,
     "page": 59
